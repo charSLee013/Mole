@@ -626,6 +626,19 @@ perform_cleanup() {
         sudo rm -rf /Library/Updates/* 2> /dev/null || true
         log_success "System library caches and updates"
 
+        # Additional system update leftovers
+        # Installer sandboxes (may remain after failed installers)
+        for sb in /Library/InstallerSandboxes.*; do
+            [[ -e "$sb" ]] || continue
+            sudo rm -rf "$sb" 2> /dev/null || true
+        done
+        # macOS Install Data (leftover if installer was interrupted)
+        if [[ -d "/macOS Install Data" ]]; then
+            sudo rm -rf "/macOS Install Data" 2> /dev/null || true
+        fi
+        # SoftwareUpdate caches under /private/var/folders
+        sudo find /private/var/folders -maxdepth 5 -type d -name "com.apple.SoftwareUpdate" -prune -exec rm -rf {} + 2> /dev/null || true
+
         end_section
     fi
 
@@ -747,6 +760,16 @@ perform_cleanup() {
     safe_clean ~/Library/Caches/com.kagi.kagimacOS/* "Orion cache"
     safe_clean ~/Library/Caches/zen/* "Zen cache"
     safe_clean ~/Library/Application\ Support/Firefox/Profiles/*/cache2/* "Firefox profile cache"
+
+    # Chromium profiles – Code Cache / Cache (non-cookies)
+    safe_clean ~/Library/Application\ Support/Google/Chrome/*/Code\ Cache/* "Chrome code cache"
+    safe_clean ~/Library/Application\ Support/Google/Chrome/*/Cache/* "Chrome profile cache"
+    safe_clean ~/Library/Application\ Support/Microsoft\ Edge/*/Code\ Cache/* "Edge code cache"
+    safe_clean ~/Library/Application\ Support/Microsoft\ Edge/*/Cache/* "Edge profile cache"
+    safe_clean ~/Library/Application\ Support/BraveSoftware/Brave-Browser/*/Code\ Cache/* "Brave code cache"
+    safe_clean ~/Library/Application\ Support/BraveSoftware/Brave-Browser/*/Cache/* "Brave profile cache"
+    safe_clean ~/Library/Application\ Support/Arc/User\ Data/*/Code\ Cache/* "Arc code cache"
+    safe_clean ~/Library/Application\ Support/Arc/User\ Data/*/Cache/* "Arc profile cache"
 
     # Service Worker CacheStorage (all profiles)
     while IFS= read -r sw_path; do
